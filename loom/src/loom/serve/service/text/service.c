@@ -1113,9 +1113,9 @@ static iree_status_t loom_serve_text_advance_work(
     IREE_RETURN_IF_ERROR(status);
     switch (work) {
       case TEXT_WORK_EPOCH_ALLOCATIONS:
-        if (!iree_any_bit_set(flags, LOOM_RUNTIME_SERVICE_FLAG_STOPPING)) {
-          status = loom_serve_text_submit_reclaim(service, out_progress);
-        }
+        // State backing must not be unmapped while the epoch's compute work is
+        // still in flight: partial range clears split live PTE fragments and
+        // active TCP accesses can fault in the retained prefix.
         if (iree_status_is_ok(status)) {
           status = loom_runtime_execution_await(&service->readiness,
                                                 &service->completion.frontier,
