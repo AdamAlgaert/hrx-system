@@ -1481,13 +1481,18 @@ TEST_F(KfdSparseMappingInstanceTest,
   backend.Release();
 }
 
-TEST_F(KfdSparseMappingInstanceTest,
+TEST_P(KfdSparseMappingTest,
        ComputeActiveWhilePartialClearSplitsRetainedFragment) {
   if (!std::getenv("LOOM_ACTIVE_CLEAR_REPRO")) {
     GTEST_SKIP() << "Set LOOM_ACTIVE_CLEAR_REPRO=1 to issue a partial clear "
                     "while active AQL compute is writing the retained prefix";
   }
-  KfdSparseMappingBackend backend(AMDF_NATIVE_LIFETIME_INSTANCE);
+  // The process-lifetime VM path (/0) reproduces the live fragment split;
+  // the instance-lifetime control (/1) does not reproduce it in this harness.
+  if (GetParam() != AMDF_NATIVE_LIFETIME_PROCESS) {
+    GTEST_SKIP() << "Active partial-clear fault requires process lifetime";
+  }
+  KfdSparseMappingBackend backend(GetParam());
   backend.SetComputeAql(true);
   if (!backend.Prepare()) {
     GTEST_SKIP() << "No KFD native AQL user queue supports lifetime "
